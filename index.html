@@ -510,10 +510,12 @@ body>header{display:none}
 </div>
 <section id="customerLogin" class="card portal">
 <div class="portal-top"><div class="mark">🎁</div><h2>TANMAYI STORE AND GIFTS</h2><p>WELCOME TO OUR DIGITAL LOYALTY PROGRAM</p></div>
-<div class="portal-body"><h2>Customer Login / Register</h2><p class="muted">Login with your 10-digit mobile number and 6-digit PIN. No OTP required.</p>
+<div class="portal-body"><h2>Customer Login / Register</h2><p class="muted">Use your registered mobile number. Choose OTP login or PIN login.</p>
 <label>10-digit mobile number</label><input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="Enter mobile number">
-<label>6-digit PIN</label><input id="customerPassword" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="Enter your 6-digit PIN">
-<div class="portal-actions"><button type="button" id="customerSignIn">Customer Login</button><button type="button" class="secondary" id="showRegister">New Customer Register</button></div>
+<div class="portal-actions"><button type="button" id="customerLoginModePin">PIN Login</button><button type="button" class="secondary" id="customerLoginModeOtp">OTP Login</button></div>
+<div id="pinLoginFields"><label>6-digit PIN</label><input id="customerPassword" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="Enter your 6-digit PIN"><button type="button" id="customerSignIn">Login with PIN</button></div>
+<div id="otpLoginFields" class="hidden"><button type="button" id="sendCustomerOtp">Send OTP</button><label>6-digit OTP</label><input id="customerOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter SMS OTP"><button type="button" id="verifyCustomerOtp">Verify OTP & Login</button></div>
+<div class="portal-actions"><button type="button" class="secondary" id="showRegister">New Customer Register</button></div>
 <div id="registerFields" class="hidden"><div class="divider"></div><h2>New Customer Registration</h2><label>Full name</label><input id="name" autocomplete="name" placeholder="Enter your name"><label>Village</label><input id="village" placeholder="Enter your village"><button type="button" id="register">Create Account</button></div>
 <div id="phoneMsg" class="msg hidden"></div>
 <div class="divider"></div>
@@ -595,7 +597,7 @@ body>header{display:none}
 
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,reauthenticateWithCredential,EmailAuthProvider,}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import{getAuth,signInWithEmailAndPassword,signInWithCustomToken,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,reauthenticateWithCredential,EmailAuthProvider,}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import{getFirestore,doc,getDoc}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const cfg={apiKey:'AIzaSyBXnsV3rJ7VR74EIbyCjhQ1gfGxIxD21kU',authDomain:'tanmayi-store-and-gifts.firebaseapp.com',projectId:'tanmayi-store-and-gifts',storageBucket:'tanmayi-store-and-gifts.firebasestorage.app',messagingSenderId:'1061146758363',appId:'1:1061146758363:web:3260ea51094ba5fbab10fe',measurementId:'G-3RWVE6G0W9'};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),API='https://tanmayi-pin-reset-api.onrender.com';
@@ -1610,13 +1612,23 @@ window.customerLogoutNow=async()=>{try{try{sessionStorage.removeItem('tanmayi_cu
 $('logout').onclick=()=>signOut(auth);
 $('customerLogout').onclick=()=>window.customerLogoutNow();
 $('showRegister').onclick=()=>$('registerFields').classList.toggle('hidden');
+let customerLoginMode='pin';
+function setCustomerLoginMode(mode){
+  customerLoginMode=mode;
+  $('pinLoginFields').classList.toggle('hidden',mode!=='pin');
+  $('otpLoginFields').classList.toggle('hidden',mode!=='otp');
+  $('customerLoginModePin').classList.toggle('secondary',mode!=='pin');
+  $('customerLoginModeOtp').classList.toggle('secondary',mode!=='otp');
+  clear('phoneMsg');
+}
+$('customerLoginModePin').onclick=()=>setCustomerLoginMode('pin');
+$('customerLoginModeOtp').onclick=()=>setCustomerLoginMode('otp');
 $('customerSignIn').onclick=async()=>{
   clear('phoneMsg');
   const m=$('phone').value.trim(),p=$('customerPassword').value;
   if(!/^\d{10}$/.test(m)||!/^\d{6}$/.test(p))return msg('phoneMsg','Enter valid 10-digit mobile and 6-digit PIN.');
   const button=$('customerSignIn');button.disabled=true;button.textContent='Checking PIN…';
   try{
-    // Clear any previous persisted account before validating the newly entered PIN.
     if(auth.currentUser)await signOut(auth);
     await signInWithEmailAndPassword(auth,customerEmail(m),p);
   }catch(e){
@@ -1626,7 +1638,27 @@ $('customerSignIn').onclick=async()=>{
       :e.code==='auth/too-many-requests'?'Too many attempts. Please wait and try again.'
       :e.message||'Customer login failed.';
     show('customerLogin');msg('phoneMsg',message);
-  }finally{button.disabled=false;button.textContent='Customer Login';}
+  }finally{button.disabled=false;button.textContent='Login with PIN';}
+};
+$('sendCustomerOtp').onclick=async()=>{
+  clear('phoneMsg');const mobile=$('phone').value.trim();
+  if(!/^\d{10}$/.test(mobile))return msg('phoneMsg','Enter your registered 10-digit mobile number.');
+  const button=$('sendCustomerOtp');button.disabled=true;button.textContent='Sending OTP…';
+  try{const r=await fetch(API+'/api/customer/otp/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mobile})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Could not send OTP.');msg('phoneMsg','OTP sent to your registered mobile number.');$('customerOtp').focus();}
+  catch(e){msg('phoneMsg',e.message||'Could not send OTP.');}
+  finally{button.disabled=false;button.textContent='Send OTP';}
+};
+$('verifyCustomerOtp').onclick=async()=>{
+  clear('phoneMsg');const mobile=$('phone').value.trim(),otp=$('customerOtp').value.trim();
+  if(!/^\d{10}$/.test(mobile)||!/^\d{6}$/.test(otp))return msg('phoneMsg','Enter valid mobile number and 6-digit OTP.');
+  const button=$('verifyCustomerOtp');button.disabled=true;button.textContent='Verifying…';
+  try{
+    const r=await fetch(API+'/api/customer/otp/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mobile,otp})});const data=await r.json();if(!r.ok)throw new Error(data.error||'OTP verification failed.');
+    if(auth.currentUser)await signOut(auth);
+    await signInWithCustomToken(auth,data.customToken);
+    $('customerOtp').value='';
+  }catch(e){if(auth.currentUser)await signOut(auth).catch(()=>{});show('customerLogin');msg('phoneMsg',e.message||'OTP login failed.');}
+  finally{button.disabled=false;button.textContent='Verify OTP & Login';}
 };
 $('register').onclick=async()=>{clear('phoneMsg');const mobile=$('phone').value.trim(),password=$('customerPassword').value,name=$('name').value.trim(),village=$('village').value.trim();if(!/^\d{10}$/.test(mobile)||!/^\d{6}$/.test(password)||!name||!village)return msg('phoneMsg','Enter name, village, valid mobile and 6-digit PIN.');try{await createUserWithEmailAndPassword(auth,customerEmail(mobile),password);await api('/api/customer/register','POST',{name,mobile,village});await loadCustomer();loadCustomerProducts()}catch(e){msg('phoneMsg',e.code==='auth/email-already-in-use'?'This mobile number is already registered. Please login.':e.message)}};
 // Public products are loaded only after a customer has authenticated.
