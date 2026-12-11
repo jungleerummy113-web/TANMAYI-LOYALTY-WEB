@@ -388,38 +388,31 @@ function requireFields(body, fields) {
   }
 }
 
-// Customer SMS OTP login. The provider API key stays server-side in Render.
+// Customer SMS OTP login and new-customer registration. API key stays server-side.
 const OTP_CHALLENGES = "customerOtpChallenges";
 const OTP_TTL_MS = 5 * 60 * 1000;
 app.post("/api/customer/otp/send", async (req, res) => {
   try {
-    requireFields(req.body, ["mobile"]);
-    const mobile = req.body.mobile.trim();
-    if (!/^\d{10}$/.test(mobile)) return res.status(400).json({ error: "Enter a valid 10-digit mobile number." });
+    requireFields(req.body, ["mobile", "purpose"]);
+    const mobile = req.body.mobile.trim(), purpose = req.body.purpose;
+    if (!/^\d{10}$/.test(mobile) || !["login", "register"].includes(purpose)) return res.status(400).json({ error: "Enter a valid mobile number and request type." });
     const apiKey = process.env.TWOFACTOR_API_KEY;
-    if (!apiKey) return res.status(503).json({ error: "SMS OTP service is not configured. Please use PIN login." });
+    if (!apiKey) return res.status(503).json({ error: "SMS OTP service is not configured. Please contact the shop." });
     const matches = await db.collection("customers").where("mobile", "==", mobile).limit(2).get();
-    if (matches.size !== 1) return res.status(404).json({ error: "Customer account not found. Please register first." });
+    if (purpose === "login" && matches.size !== 1) return res.status(404).json({ error: "Customer account not found. Please register first." });
+    if (purpose === "register" && matches.size !== 0) return res.status(409).json({ error: "This mobile number is already registered. Please login." });
     const challengeRef = db.collection(OTP_CHALLENGES).doc(mobile);
     const previous = await challengeRef.get();
-    if (previous.exists && Date.now() - Number(previous.data().sentAt || 0) < 60000) {
-      return res.status(429).json({ error: "Please wait one minute before requesting another OTP." });
-    }
+    if (previous.exists && Date.now() - Number(previous.data().sentAt || 0) < 60000) return res.status(429).json({ error: "Please wait one minute before requesting another OTP." });
     const providerUrl = `https://2factor.in/API/V1/${encodeURIComponent(apiKey)}/SMS/${encodeURIComponent(mobile)}/AUTOGEN`;
-    const providerResponse = await fetch(providerUrl, { method: "GET" });
+    const providerResponse = await fetch(providerUrl);
     const providerData = await providerResponse.json().catch(() => ({}));
     if (!providerResponse.ok || providerData.Status !== "Success" || !providerData.Details) {
       console.error("2Factor OTP send failed:", providerData.Status || providerResponse.status);
-      return res.status(502).json({ error: "Could not send OTP. Please try PIN login or contact the shop." });
+      return res.status(502).json({ error: "Could not send OTP. Please try again or contact the shop." });
     }
-    await challengeRef.set({
-      sessionId: String(providerData.Details),
-      sentAt: Date.now(),
-      expiresAt: Date.now() + OTP_TTL_MS,
-      attempts: 0,
-      used: false
-    });
-    return res.json({ ok: true, message: "OTP sent.", expiresInSeconds: 300 });
+    await challengeRef.set({ sessionId: String(providerData.Details), purpose, sentAt: Date.now(), expiresAt: Date.now() + OTP_TTL_MS, attempts: 0, used: false });
+    return res.json({ ok: true, expiresInSeconds: 300 });
   } catch (error) {
     console.error("customer OTP send:", error.message);
     return res.status(500).json({ error: "Could not send OTP. Please try again." });
@@ -427,34 +420,49 @@ app.post("/api/customer/otp/send", async (req, res) => {
 });
 app.post("/api/customer/otp/verify", async (req, res) => {
   try {
-    requireFields(req.body, ["mobile", "otp"]);
-    const mobile = req.body.mobile.trim(), otp = req.body.otp.trim();
-    if (!/^\d{10}$/.test(mobile) || !/^\d{6}$/.test(otp)) return res.status(400).json({ error: "Enter a valid mobile number and 6-digit OTP." });
+    requireFields(req.body, ["mobile", "otp", "purpose"]);
+    const mobile = req.body.mobile.trim(), otp = req.body.otp.trim(), purpose = req.body.purpose;
+    if (!/^\d{10}$/.test(mobile) || !/^\d{6}$/.test(otp) || !["login", "register"].includes(purpose)) return res.status(400).json({ error: "Enter a valid mobile number, OTP and request type." });
     const apiKey = process.env.TWOFACTOR_API_KEY;
-    if (!apiKey) return res.status(503).json({ error: "SMS OTP service is not configured. Please use PIN login." });
-    const challengeRef = db.collection(OTP_CHALLENGES).doc(mobile);
-    const challengeSnap = await challengeRef.get();
+    if (!apiKey) return res.status(503).json({ error: "SMS OTP service is not configured." });
+    const challengeRef = db.collection(OTP_CHALLENGES).doc(mobile), challengeSnap = await challengeRef.get();
     if (!challengeSnap.exists) return res.status(400).json({ error: "Please request a new OTP." });
     const challenge = challengeSnap.data();
+    if (challenge.purpose !== purpose) return res.status(400).json({ error: "OTP request type mismatch. Please request a new OTP." });
     if (challenge.used || Number(challenge.expiresAt || 0) <= Date.now()) return res.status(400).json({ error: "OTP expired. Please request a new OTP." });
     if (Number(challenge.attempts || 0) >= 5) return res.status(429).json({ error: "Too many incorrect OTP attempts. Request a new OTP." });
     await challengeRef.update({ attempts: admin.firestore.FieldValue.increment(1) });
     const verifyUrl = `https://2factor.in/API/V1/${encodeURIComponent(apiKey)}/SMS/VERIFY/${encodeURIComponent(challenge.sessionId)}/${encodeURIComponent(otp)}`;
-    const providerResponse = await fetch(verifyUrl, { method: "GET" });
+    const providerResponse = await fetch(verifyUrl);
     const providerData = await providerResponse.json().catch(() => ({}));
-    if (!providerResponse.ok || providerData.Status !== "Success" || String(providerData.Details || "").toLowerCase() !== "otp matched") {
-      return res.status(400).json({ error: "Incorrect OTP. Please check the SMS and try again." });
-    }
-    const matches = await db.collection("customers").where("mobile", "==", mobile).limit(2).get();
-    if (matches.size !== 1) return res.status(404).json({ error: "Customer account not found. Please contact the shop." });
-    const customerUid = matches.docs[0].id;
+    if (!providerResponse.ok || providerData.Status !== "Success" || String(providerData.Details || "").toLowerCase() !== "otp matched") return res.status(400).json({ error: "Incorrect OTP. Please check the SMS and try again." });
     const claim = await db.runTransaction(async tx => {
       const latest = await tx.get(challengeRef);
-      if (!latest.exists || latest.data().used || Number(latest.data().expiresAt || 0) <= Date.now()) return false;
+      if (!latest.exists || latest.data().used || latest.data().purpose !== purpose || Number(latest.data().expiresAt || 0) <= Date.now()) return false;
       tx.update(challengeRef, { used: true, usedAt: Date.now() });
       return true;
     });
     if (!claim) return res.status(400).json({ error: "This OTP has already been used or expired. Request a new OTP." });
+    let customerUid;
+    if (purpose === "login") {
+      const matches = await db.collection("customers").where("mobile", "==", mobile).limit(2).get();
+      if (matches.size !== 1) return res.status(404).json({ error: "Customer account not found. Please contact the shop." });
+      customerUid = matches.docs[0].id;
+    } else {
+      const name = String(req.body.name || "").trim(), village = String(req.body.village || "").trim();
+      if (!name || !village || name.length > 80 || village.length > 100) return res.status(400).json({ error: "Enter a valid name and village to register." });
+      const existing = await db.collection("customers").where("mobile", "==", mobile).limit(1).get();
+      if (!existing.empty) return res.status(409).json({ error: "This mobile number is already registered. Please login." });
+      const email = `${mobile}@tanmayi-loyalty.app`;
+      try {
+        const user = await auth.createUser({ email, password: crypto.randomBytes(32).toString("hex"), emailVerified: true, disabled: false });
+        customerUid = user.uid;
+        await customerRef(customerUid).create({ name, mobile, village, stamps: 0, billTotal: 0, cycleBillTotal: 0, lifetimeBillTotal: 0, createdAt: admin.firestore.FieldValue.serverTimestamp() });
+      } catch (createError) {
+        if (createError.code === "auth/email-already-exists") return res.status(409).json({ error: "An account already exists for this mobile. Please contact the shop to recover it." });
+        throw createError;
+      }
+    }
     const customToken = await auth.createCustomToken(customerUid);
     return res.json({ ok: true, customToken });
   } catch (error) {
@@ -633,6 +641,22 @@ app.post("/api/customer/register", requireUser, async (req,res) => {
     res.json({ok:true});
   } catch(e){res.status(400).json({error:e.message||"Registration failed."});}
 });
+
+// Customer may optionally add/change their own 6-digit PIN for future PIN login.
+app.post("/api/customer/set-pin", requireUser, async (req, res) => {
+  try {
+    const pin = String(req.body?.pin || "");
+    if (!/^\d{6}$/.test(pin)) return res.status(400).json({ error: "PIN must contain exactly 6 digits." });
+    const snap = await customerRef(req.user.uid).get();
+    if (!snap.exists || req.user.email !== `${snap.data().mobile}@tanmayi-loyalty.app`) return res.status(403).json({ error: "Customer account verification failed." });
+    await auth.updateUser(req.user.uid, { password: pin });
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error("customer set PIN:", error.message);
+    return res.status(500).json({ error: "Could not save PIN. Please try again." });
+  }
+});
+
 app.get("/api/customer/home", requireUser, async (req,res)=>{
   try {
     const snap=await customerRef(req.user.uid).get();
