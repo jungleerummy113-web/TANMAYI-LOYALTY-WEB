@@ -516,7 +516,7 @@ body>header{display:none}
 <div id="pinLoginFields"><label>6-digit PIN</label><input id="customerPassword" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="Enter your 6-digit PIN"><button type="button" id="customerSignIn">Login with PIN</button></div>
 <div id="otpLoginFields" class="hidden"><button type="button" id="sendCustomerOtp">Send OTP</button><label>6-digit OTP</label><input id="customerOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter SMS OTP"><button type="button" id="verifyCustomerOtp">Verify OTP & Login</button></div>
 <div class="portal-actions"><button type="button" class="secondary" id="showRegister">New Customer Register</button></div>
-<div id="registerFields" class="hidden"><div class="divider"></div><h2>New Customer Registration</h2><label>Full name</label><input id="name" autocomplete="name" placeholder="Enter your name"><label>Village</label><input id="village" placeholder="Enter your village"><button type="button" id="register">Create Account</button></div>
+<div id="registerFields" class="hidden"><div class="divider"></div><h2>New Customer Registration</h2><label>Full name</label><input id="name" autocomplete="name" placeholder="Enter your name"><label>Village</label><input id="village" placeholder="Enter your village"><label>Create 6-digit PIN (optional login method)</label><input id="registerPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Create a 6-digit PIN"><button type="button" id="register">Create Account</button></div>
 <div id="phoneMsg" class="msg hidden"></div>
 <div class="divider"></div>
 <button type="button" class="secondary" id="showPinReset">Forgot PIN? Reset with admin code</button>
@@ -1660,7 +1660,7 @@ $('verifyCustomerOtp').onclick=async()=>{
   }catch(e){if(auth.currentUser)await signOut(auth).catch(()=>{});show('customerLogin');msg('phoneMsg',e.message||'OTP login failed.');}
   finally{button.disabled=false;button.textContent='Verify OTP & Login';}
 };
-$('register').onclick=async()=>{clear('phoneMsg');const mobile=$('phone').value.trim(),password=$('customerPassword').value,name=$('name').value.trim(),village=$('village').value.trim();if(!/^\d{10}$/.test(mobile)||!/^\d{6}$/.test(password)||!name||!village)return msg('phoneMsg','Enter name, village, valid mobile and 6-digit PIN.');try{await createUserWithEmailAndPassword(auth,customerEmail(mobile),password);await api('/api/customer/register','POST',{name,mobile,village});await loadCustomer();loadCustomerProducts()}catch(e){msg('phoneMsg',e.code==='auth/email-already-in-use'?'This mobile number is already registered. Please login.':e.message)}};
+$('register').onclick=async()=>{clear('phoneMsg');const mobile=$('phone').value.trim(),password=$('registerPin').value,name=$('name').value.trim(),village=$('village').value.trim();if(!/^\d{10}$/.test(mobile)||!/^\d{6}$/.test(password)||!name||!village)return msg('phoneMsg','Enter name, village, valid mobile and create a 6-digit PIN.');try{await createUserWithEmailAndPassword(auth,customerEmail(mobile),password);await api('/api/customer/register','POST',{name,mobile,village});await loadCustomer();loadCustomerProducts()}catch(e){msg('phoneMsg',e.code==='auth/email-already-in-use'?'This mobile number is already registered. Please login.':e.message)}};
 // Public products are loaded only after a customer has authenticated.
 onAuthStateChanged(auth,async u=>{
   apiAuthUser=u||null;
