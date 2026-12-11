@@ -1578,7 +1578,7 @@ $('openCustomerProfile').onclick=()=>{openCustomerPanel('profile');$('profileSum
 $('saveCustomerAddress').onclick=async()=>{clear('profileMsg');const name=$('profileName').value.trim(),address=$('profileAddress').value.trim();if(!name||!address)return msg('profileMsg','Enter your name and address before saving.');$('saveCustomerAddress').disabled=true;try{const r=await api('/api/customer/profile','PATCH',{name,address});customerProfile={...customerProfile,...r.profile};$('welcome').textContent=`${customerProfile.name} · ${customerProfile.mobile} · ${customerProfile.address}`;$('profileSummary').textContent=`${customerProfile.name} · ${customerProfile.mobile} · ${customerProfile.address}`;msg('profileMsg','Your profile and address have been saved.')}catch(e){msg('profileMsg',e.message)}finally{$('saveCustomerAddress').disabled=false}};
 
 
-$('submitPinReset').onclick=async()=>{clear('pinResetMsg');const mobile=$('resetMobile').value.trim(),code=$('resetCode').value.trim(),newPin=$('newPin').value;if(!/^\d{10}$/.test(mobile)||!/^\d{6}$/.test(code)||!/^\d{6}$/.test(newPin))return msg('pinResetMsg','Enter valid mobile, reset code and new 6-digit PIN.');try{await pinApi('/api/customer/reset-pin',{mobile,code,newPin});msg('pinResetMsg','PIN reset successful. Please login with your new PIN.');$('phone').value=mobile;$('customerPassword').value='';$('resetCode').value='';$('newPin').value=''}catch(e){msg('pinResetMsg',e.message)}};
+
 $('issuePinReset').onclick=async()=>{clear('adminPinResetMsg');try{const r=await api('/api/admin/issue-reset','POST',{customerUid:selected.id});$('adminPinResetMsg').textContent=`ONE-TIME CODE: ${r.code} — valid for 10 minutes. Share privately.`;$('adminPinResetMsg').classList.remove('hidden')}catch(e){msg('adminPinResetMsg',e.message)}};
 $('loginBtn').onclick=async()=>{
   clear('adminMsg');
@@ -1598,7 +1598,7 @@ $('loginBtn').onclick=async()=>{
     msg('adminMsg',messages[e.code]||('Admin login failed: '+(e.message||e.code||'Unknown error')));
   }finally{button.disabled=false;button.textContent='Admin Login';}
 };
-window.customerLogoutNow=async()=>{try{try{sessionStorage.removeItem('tanmayi_customer_active_page')}catch(_){}await signOut(auth);$('customerPassword').value='';window.location.replace(location.pathname+location.search);}catch(e){msg('phoneMsg','Could not logout. Please check your internet and try again.')}};
+window.customerLogoutNow=async()=>{try{try{sessionStorage.removeItem('tanmayi_customer_active_page')}catch(_){}await signOut(auth);window.location.replace(location.pathname+location.search);}catch(e){msg('phoneMsg','Could not logout. Please check your internet and try again.')}};
 $('logout').onclick=()=>signOut(auth);
 $('customerLogout').onclick=()=>window.customerLogoutNow();
 $('showRegister').onclick=()=>$('registerFields').classList.toggle('hidden');
