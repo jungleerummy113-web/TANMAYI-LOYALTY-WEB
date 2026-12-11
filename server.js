@@ -395,7 +395,7 @@ app.post("/api/customer/otp/send", async (req, res) => {
   try {
     requireFields(req.body, ["mobile"]);
     const mobile = req.body.mobile.trim();
-    if (!/^\\d{10}$/.test(mobile)) return res.status(400).json({ error: "Enter a valid 10-digit mobile number." });
+    if (!/^\d{10}$/.test(mobile)) return res.status(400).json({ error: "Enter a valid 10-digit mobile number." });
     const apiKey = process.env.TWOFACTOR_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "SMS OTP service is not configured. Please use PIN login." });
     const matches = await db.collection("customers").where("mobile", "==", mobile).limit(2).get();
@@ -429,7 +429,7 @@ app.post("/api/customer/otp/verify", async (req, res) => {
   try {
     requireFields(req.body, ["mobile", "otp"]);
     const mobile = req.body.mobile.trim(), otp = req.body.otp.trim();
-    if (!/^\\d{10}$/.test(mobile) || !/^\\d{6}$/.test(otp)) return res.status(400).json({ error: "Enter a valid mobile number and 6-digit OTP." });
+    if (!/^\d{10}$/.test(mobile) || !/^\d{6}$/.test(otp)) return res.status(400).json({ error: "Enter a valid mobile number and 6-digit OTP." });
     const apiKey = process.env.TWOFACTOR_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "SMS OTP service is not configured. Please use PIN login." });
     const challengeRef = db.collection(OTP_CHALLENGES).doc(mobile);
