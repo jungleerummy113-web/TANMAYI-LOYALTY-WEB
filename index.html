@@ -516,7 +516,7 @@ body>header{display:none}
 <div id="pinLoginFields"><label>6-digit PIN</label><input id="customerPassword" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="Enter your 6-digit PIN"><button type="button" id="customerSignIn">Login with PIN</button></div>
 <div id="otpLoginFields" class="hidden"><button type="button" id="sendCustomerOtp">Send OTP</button><label>6-digit OTP</label><input id="customerOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter SMS OTP"><button type="button" id="verifyCustomerOtp">Verify OTP & Login</button></div>
 <div class="portal-actions"><button type="button" class="secondary" id="showRegister">New Customer Register</button></div>
-<div id="registerFields" class="hidden"><div class="divider"></div><h2>New Customer Registration</h2><label>Full name</label><input id="name" autocomplete="name" placeholder="Enter your name"><label>Village</label><input id="village" placeholder="Enter your village"><label>Create 6-digit PIN (optional login method)</label><input id="registerPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Create a 6-digit PIN"><button type="button" id="register">Create Account</button></div>
+<div id="registerFields" class="hidden"><div class="divider"></div><h2>New Customer Registration</h2><label>Full name</label><input id="name" autocomplete="name" placeholder="Enter your name"><label>Village</label><input id="village" placeholder="Enter your village"><button type="button" id="sendRegistrationOtp">Send OTP &amp; Register</button><label>6-digit OTP</label><input id="registrationOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter SMS OTP"><button type="button" id="verifyRegistrationOtp">Verify OTP &amp; Create Account</button><p class="muted">Registration requires mobile OTP verification. You can optionally set a PIN later in My Account.</p></div>
 <div id="phoneMsg" class="msg hidden"></div>
 <div class="divider"></div>
 <button type="button" class="secondary" id="showPinReset">Forgot PIN? Reset with admin code</button>
@@ -540,7 +540,7 @@ body>header{display:none}
 </div>
 <section class="customer-panel hidden" id="customerPanel-orders"><div class="row"><h3>📦 Orders &amp; Order History</h3><button type="button" class="secondary" id="refreshMyOrders">Refresh Orders</button></div><p class="muted">Running, completed and cancelled orders are shown separately.</p><div id="customerOrders"><p class="muted">Loading orders…</p></div></section>
 <section class="customer-panel hidden" id="customerPanel-buyAgain"><h3>🔁 Buy Again</h3><p class="muted">Products you ordered before. Only currently active products with available stock can be selected.</p><div id="customerBuyAgain" class="customer-product-grid">Loading previous purchases…</div></section>
-<section class="customer-panel hidden" id="customerPanel-account"><h3>👤 Account Details</h3><label>Customer Name</label><input id="profileName" maxlength="80" autocomplete="name"><label>Registered Mobile Number</label><input id="profileMobile" readonly><label>Address / Village</label><textarea id="profileAddress" rows="3" maxlength="250" placeholder="Enter your address"></textarea><div class="profile-actions"><button type="button" id="saveCustomerAddress">Save Address</button></div><div id="profileMsg" class="msg hidden"></div></section>
+<section class="customer-panel hidden" id="customerPanel-account"><h3>👤 Account Details</h3><label>Customer Name</label><input id="profileName" maxlength="80" autocomplete="name"><label>Registered Mobile Number</label><input id="profileMobile" readonly><label>Address / Village</label><textarea id="profileAddress" rows="3" maxlength="250" placeholder="Enter your address"></textarea><div class="profile-actions"><button type="button" id="saveCustomerAddress">Save Address</button></div><div class="divider"></div><h3>Optional 6-digit PIN Login</h3><p class="muted">Set a PIN if you want to use PIN login next time. You can always log in with a new SMS OTP.</p><label>Create / Update 6-digit PIN</label><input id="profileNewPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Enter 6-digit PIN"><label>Confirm PIN</label><input id="profileConfirmPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Re-enter PIN"><button type="button" id="saveCustomerPin">Save PIN</button><div id="profilePinMsg" class="msg hidden"></div><div id="profileMsg" class="msg hidden"></div></section>
 <section class="customer-panel hidden" id="customerPanel-myList"><h3>🛍️ My List – Shop Products</h3><p class="muted">Products uploaded by TANMAYI STORE AND GIFTS, with current offer price and stock.</p><div class="customer-product-tools"><input id="customerProductSearch" type="search" placeholder="Search product name (enter 3 letters)" autocomplete="off" aria-label="Search products by name"><div class="customer-product-filter-row"><label for="customerProductPriceFilter">Price range</label><select id="customerProductPriceFilter" aria-label="Filter products by price"><option value="">All prices</option><option value="below500">Below ₹500</option><option value="500to1000">₹500 to below ₹1,000</option><option value="1000to2000">₹1,000 to below ₹2,000</option></select><button type="button" id="clearCustomerProductFilters" aria-label="Clear search and price filter" title="Clear filters">×</button></div></div><p id="customerProductFilterEmpty" class="muted" hidden>No products match your search or selected price range.</p><div id="customerProducts" class="customer-product-grid">Loading products…</div><div id="orderFlowMount"></div><div id="selectedOfferCount" class="offer-count" style="margin-top:14px">Selected items: 0</div></section>
 <section class="customer-panel hidden" id="customerPanel-stamps"><h3>🎟️ My Stamps &amp; Rewards</h3><div class="stats"><div class="stat"><small>Current stamps</small><b id="myStamps">0</b></div><div class="stat"><small>Latest bill</small><b id="myBills">₹0</b></div><div class="stat"><small>Gifts redeemed</small><b id="myGifts">0</b></div></div><div id="customerPending" class="card hidden"><h3>🎁 Reward ready to collect</h3><p id="pendingText"></p><label id="rewardChoiceLabel" class="hidden">Choose your reward</label><div id="rewardChoices" class="hidden"><label><input type="radio" name="rewardChoice" value="gift" checked style="width:auto"> Free gift</label><label id="pointsChoiceLabel"><input type="radio" name="rewardChoice" value="points" style="width:auto"> Approved points</label></div><div id="approvedPointsInfo" class="card hidden" style="background:#fffaf0;margin:10px 0;padding:14px"><strong>Approved points available to redeem</strong><div style="font-size:26px;font-weight:800;margin-top:6px"><span id="approvedPointsValue">0</span> Points</div><div id="approvedPointsRupees" class="muted">Redeem value: ₹0</div></div><button id="customerTaken" class="gold">REDEEM TAKEN – Confirm collection</button><div id="customerRedeemMsg" class="msg hidden"></div></div><div class="card" style="background:#fff8e8;border:1px solid #e4cf9d"><strong>🎁 Stamp Rules</strong><p>₹1–₹800 purchase = 1 stamp. ₹801 or above = 2 stamps. Collect 10 stamps to redeem a free gift up to ₹800 or approved cash points.</p></div></section>
 <section class="customer-panel hidden" id="customerPanel-profile"><h3>👤 My Profile &amp; History</h3><p id="profileSummary" class="muted"></p><div id="profileOrdersHistory"></div><button type="button" class="history-toggle" id="toggleCustomerHistory" aria-expanded="false">📋 My Bill History　▼</button><section class="card hidden" id="customerHistoryPanel"><p class="muted">Your bill date, time and bill amount. Scroll to see older bills.</p><div class="history-scroll"><table><thead><tr><th>Date &amp; Time</th><th>Bill Amount</th></tr></thead><tbody id="customerHistory"></tbody></table></div></section></section>
@@ -1585,6 +1585,14 @@ function openCustomerPanel(name){document.querySelectorAll('[id^="customerPanel-
 window.openCustomerPanel=openCustomerPanel;
 document.querySelectorAll('[data-customer-panel]').forEach(b=>b.onclick=()=>openCustomerPanel(b.dataset.customerPanel));
 $('openCustomerProfile').onclick=()=>{openCustomerPanel('profile');$('profileSummary').textContent=customerProfile?`${customerProfile.name} · ${customerProfile.mobile} · ${customerProfile.address||customerProfile.village||''}`:'';renderProfileOrders();};
+$('saveCustomerPin').onclick=async()=>{
+  clear('profilePinMsg');const pin=$('profileNewPin').value,confirm=$('profileConfirmPin').value;
+  if(!/^\d{6}$/.test(pin)||pin!==confirm)return msg('profilePinMsg','Enter and confirm the same 6-digit PIN.');
+  const button=$('saveCustomerPin');button.disabled=true;button.textContent='Saving PIN…';
+  try{await api('/api/customer/set-pin','POST',{pin});$('profileNewPin').value='';$('profileConfirmPin').value='';msg('profilePinMsg','PIN saved. Next time you can login with this PIN or SMS OTP.');}
+  catch(e){msg('profilePinMsg',e.message||'Could not save PIN.');}
+  finally{button.disabled=false;button.textContent='Save PIN';}
+};
 $('saveCustomerAddress').onclick=async()=>{clear('profileMsg');const name=$('profileName').value.trim(),address=$('profileAddress').value.trim();if(!name||!address)return msg('profileMsg','Enter your name and address before saving.');$('saveCustomerAddress').disabled=true;try{const r=await api('/api/customer/profile','PATCH',{name,address});customerProfile={...customerProfile,...r.profile};$('welcome').textContent=`${customerProfile.name} · ${customerProfile.mobile} · ${customerProfile.address}`;$('profileSummary').textContent=`${customerProfile.name} · ${customerProfile.mobile} · ${customerProfile.address}`;msg('profileMsg','Your profile and address have been saved.')}catch(e){msg('profileMsg',e.message)}finally{$('saveCustomerAddress').disabled=false}};
 
 $('showPinReset').onclick=()=>$('pinResetFields').classList.toggle('hidden');
@@ -1623,6 +1631,26 @@ function setCustomerLoginMode(mode){
 }
 $('customerLoginModePin').onclick=()=>setCustomerLoginMode('pin');
 $('customerLoginModeOtp').onclick=()=>setCustomerLoginMode('otp');
+$('sendRegistrationOtp').onclick=async()=>{
+  clear('phoneMsg');const mobile=$('phone').value.trim(),name=$('name').value.trim(),village=$('village').value.trim();
+  if(!/^\d{10}$/.test(mobile)||!name||!village)return msg('phoneMsg','Enter your mobile number, full name and village.');
+  const button=$('sendRegistrationOtp');button.disabled=true;button.textContent='Sending OTP…';
+  try{const r=await fetch(API+'/api/customer/otp/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mobile,purpose:'register'})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Could not send OTP.');msg('phoneMsg','OTP sent. Verify it to create your account.');$('registrationOtp').focus();}
+  catch(e){msg('phoneMsg',e.message||'Could not send registration OTP.');}
+  finally{button.disabled=false;button.textContent='Send OTP & Register';}
+};
+$('verifyRegistrationOtp').onclick=async()=>{
+  clear('phoneMsg');const mobile=$('phone').value.trim(),otp=$('registrationOtp').value.trim(),name=$('name').value.trim(),village=$('village').value.trim();
+  if(!/^\d{10}$/.test(mobile)||!/^\d{6}$/.test(otp)||!name||!village)return msg('phoneMsg','Enter mobile, name, village and 6-digit OTP.');
+  const button=$('verifyRegistrationOtp');button.disabled=true;button.textContent='Verifying & creating account…';
+  try{
+    const r=await fetch(API+'/api/customer/otp/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mobile,otp,purpose:'register',name,village})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Registration verification failed.');
+    if(auth.currentUser)await signOut(auth);
+    await signInWithCustomToken(auth,data.customToken);
+    $('registrationOtp').value='';
+  }catch(e){if(auth.currentUser)await signOut(auth).catch(()=>{});show('customerLogin');msg('phoneMsg',e.message||'Could not complete registration.');}
+  finally{button.disabled=false;button.textContent='Verify OTP & Create Account';}
+};
 $('customerSignIn').onclick=async()=>{
   clear('phoneMsg');
   const m=$('phone').value.trim(),p=$('customerPassword').value;
@@ -1644,7 +1672,7 @@ $('sendCustomerOtp').onclick=async()=>{
   clear('phoneMsg');const mobile=$('phone').value.trim();
   if(!/^\d{10}$/.test(mobile))return msg('phoneMsg','Enter your registered 10-digit mobile number.');
   const button=$('sendCustomerOtp');button.disabled=true;button.textContent='Sending OTP…';
-  try{const r=await fetch(API+'/api/customer/otp/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mobile})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Could not send OTP.');msg('phoneMsg','OTP sent to your registered mobile number.');$('customerOtp').focus();}
+  try{const r=await fetch(API+'/api/customer/otp/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mobile,purpose:'login'})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Could not send OTP.');msg('phoneMsg','OTP sent to your registered mobile number.');$('customerOtp').focus();}
   catch(e){msg('phoneMsg',e.message||'Could not send OTP.');}
   finally{button.disabled=false;button.textContent='Send OTP';}
 };
@@ -1660,7 +1688,7 @@ $('verifyCustomerOtp').onclick=async()=>{
   }catch(e){if(auth.currentUser)await signOut(auth).catch(()=>{});show('customerLogin');msg('phoneMsg',e.message||'OTP login failed.');}
   finally{button.disabled=false;button.textContent='Verify OTP & Login';}
 };
-$('register').onclick=async()=>{clear('phoneMsg');const mobile=$('phone').value.trim(),password=$('registerPin').value,name=$('name').value.trim(),village=$('village').value.trim();if(!/^\d{10}$/.test(mobile)||!/^\d{6}$/.test(password)||!name||!village)return msg('phoneMsg','Enter name, village, valid mobile and create a 6-digit PIN.');try{await createUserWithEmailAndPassword(auth,customerEmail(mobile),password);await api('/api/customer/register','POST',{name,mobile,village});await loadCustomer();loadCustomerProducts()}catch(e){msg('phoneMsg',e.code==='auth/email-already-in-use'?'This mobile number is already registered. Please login.':e.message)}};
+
 // Public products are loaded only after a customer has authenticated.
 onAuthStateChanged(auth,async u=>{
   apiAuthUser=u||null;
